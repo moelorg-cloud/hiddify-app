@@ -9,7 +9,17 @@ class AppTheme {
   final String fontFamily;
 
   ThemeData lightTheme(ColorScheme? lightColorScheme) {
-    final ColorScheme scheme = lightColorScheme ?? ColorScheme.fromSeed(seedColor: const Color(0xFF293CA0));
+   final ColorScheme scheme = (lightColorScheme ??
+    ColorScheme.fromSeed(
+      seedColor: const Color(0xFF49316B),
+    )).copyWith(
+  primary: const Color(0xFF49316B),
+  onPrimary: const Color(0xFFFFFFFF),
+  secondary: const Color(0xFFC7A34B),
+  onSecondary: const Color(0xFF211432),
+  tertiary: const Color(0xFFC7A34B),
+  onTertiary: const Color(0xFF211432),
+);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -19,8 +29,18 @@ class AppTheme {
   }
 
   ThemeData darkTheme(ColorScheme? darkColorScheme) {
-    final ColorScheme scheme =
-        darkColorScheme ?? ColorScheme.fromSeed(seedColor: const Color(0xFF293CA0), brightness: Brightness.dark);
+    final ColorScheme scheme = (darkColorScheme ??
+    ColorScheme.fromSeed(
+      seedColor: const Color(0xFF49316B),
+      brightness: Brightness.dark,
+    )).copyWith(
+  primary: const Color(0xFFD8BCFF),
+  onPrimary: const Color(0xFF211432),
+  secondary: const Color(0xFFE0BE67),
+  onSecondary: const Color(0xFF211432),
+  tertiary: const Color(0xFFE0BE67),
+  onTertiary: const Color(0xFF211432),
+);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
