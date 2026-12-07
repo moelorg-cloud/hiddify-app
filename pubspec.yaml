@@ -210,26 +210,12 @@ flutter_gen:
 # Android: LaunchTheme and NormalTheme show res/drawable/splash_window.xml (the logo on
 # @color/splash_background) until Flutter's first frame; keep it there when regenerating.
 flutter_native_splash:
-  color: "#FBF8FF"
-  color_dark: "#121318"
+  flutter_native_splash:
+  color: "#49316B"
+  color_dark: "#211432"
   image: assets/images/source/ic_launcher_splash.png
   android_gravity: center
+
   android_12:
-    color: "#FBF8FF"
-    color_dark: "#121318"
-    image: assets/images/source/ic_launcher_foreground.png
-
-ffigen:
-  name: "HiddifyCoreNativeLibrary"
-  description: "Bindings to Hiddify Core Library"
-  output: "lib/gen/hiddify_core_generated_bindings.dart"
-  headers:
-    entry-points:
-      - "hiddify-core/bin/desktop.h"
-
-sentry:
-  upload_debug_symbols: true
-  upload_source_maps: true
-  upload_sources: true
-  log_level: info
-  ignore_missing: true
+    color: "#49316B"
+    color_dark: "#211432"
