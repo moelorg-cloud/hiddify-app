@@ -1,3 +1,4 @@
+
 package com.hiddify.hiddify.bg
 
 import android.app.NotificationChannel
@@ -29,13 +30,13 @@ import com.hiddify.hiddify.utils.GrpcClientProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
-
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
+
 /**
  * The persistent notification of the running service.
  *
@@ -44,12 +45,17 @@ import kotlinx.coroutines.CancellationException
  * (SystemInfo), so a profile or outbound switched while connected shows up within one poll.
  * Polling stops while the screen is off and nothing is re-posted when nothing changed.
  */
-class ServiceNotification(private val status: MutableLiveData<Status>, private val service: Service) : BroadcastReceiver() {
+class ServiceNotification(
+    private val status: MutableLiveData<Status>,
+    private val service: Service
+) : BroadcastReceiver() {
+
     companion object {
         private const val notificationId = 1
         private const val notificationChannel = "service"
         private const val speedInterval = 1_000L
         private const val idleInterval = 5_000L
+
         val flags =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
 
@@ -69,17 +75,18 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
     private var shown: Triple<String, String, String>? = null
 
     /**
-     * Whether the service notification is up: from [show] until [close]. A poll whose blocking
-     * SystemInfo call was already in flight when the service stopped returns after [close]; with
-     * this cleared, it is dropped instead of posting the notification again, which then stayed,
-     * ongoing, after the VPN was stopped. Guarded by [lock], with [shown].
+     * Whether the service notification is up: from [show] until [close].
      */
     private var active = false
     private val lock = Any()
 
     private val modeLabel: String
         get() = service.getString(
-            if (Settings.serviceMode == ServiceMode.VPN) R.string.mode_vpn else R.string.mode_proxy
+            if (Settings.serviceMode == ServiceMode.VPN) {
+                R.string.mode_vpn
+            } else {
+                R.string.mode_proxy
+            }
         )
 
     private val notificationBuilder by lazy {
@@ -93,16 +100,17 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
                 PendingIntent.getActivity(
                     service,
                     0,
-                    Intent(service, MainActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+                    Intent(service, MainActivity::class.java)
+                        .setFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
                     flags
                 )
             )
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .addAction(
-                // through ShortcutActivity, which stops the VPN or, with the kill switch on, opens
-                // the app; an activity, since a broadcast from a notification may not open one
                 NotificationCompat.Action.Builder(
-                    0, service.getText(R.string.stop), PendingIntent.getActivity(
+                    0,
+                    service.getText(R.string.stop),
+                    PendingIntent.getActivity(
                         service,
                         1,
                         Intent(service, ShortcutActivity::class.java)
@@ -114,50 +122,80 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
             )
     }
 
-    /** Puts the service in the foreground with a static status line (starting / connected). */
+    /** Puts the service in the foreground with a static status line. */
     fun show(profileName: String, @StringRes contentTextId: Int) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Application.notification.createNotificationChannel(
-                NotificationChannel(notificationChannel, "hiddify service", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(
+                    notificationChannel,
+                    "MO.EL VPN",
+                    NotificationManager.IMPORTANCE_LOW
+                )
             )
         }
+
         synchronized(lock) {
             active = true
-            render(profileName, service.getString(contentTextId), modeLabel, foreground = true)
+            render(
+                profileName,
+                service.getString(contentTextId),
+                modeLabel,
+                foreground = true
+            )
         }
     }
 
-    private fun render(profile: String, text: String, header: String, foreground: Boolean = false) {
+    private fun render(
+        profile: String,
+        text: String,
+        header: String,
+        foreground: Boolean = false
+    ) {
         synchronized(lock) {
             if (!active) return
-            val next = Triple(profile.ifBlank { "Hiddify" }, text, header)
+
+            val next = Triple(profile.ifBlank { "MO.EL VPN" }, text, header)
+
             if (!foreground && next == shown) return
+
             shown = next
+
             val built = notificationBuilder
                 .setContentTitle(next.first)
                 .setContentText(next.second)
                 .setSubText(next.third)
                 .build()
-            if (foreground) service.startForeground(notificationId, built)
-            else Application.notification.notify(notificationId, built)
+
+            if (foreground) {
+                service.startForeground(notificationId, built)
+            } else {
+                Application.notification.notify(notificationId, built)
+            }
         }
     }
 
-    /** Whether the core's server, set up by the service, serves mTLS: the polling client's mode. */
+    /** Whether the core's server serves mTLS. */
     private var mutualTls = false
 
     suspend fun start(mutualTls: Boolean) {
         this.mutualTls = mutualTls
+
         if (!checkPermission()) return
+
         startPolling()
-        withContext(Dispatchers.Main) { registerReceiver() }
+        withContext(Dispatchers.Main) {
+            registerReceiver()
+        }
     }
 
     private fun registerReceiver() {
-        service.registerReceiver(this, IntentFilter().apply {
-            addAction(Intent.ACTION_SCREEN_ON)
-            addAction(Intent.ACTION_SCREEN_OFF)
-        })
+        service.registerReceiver(
+            this,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+            }
+        )
         receiverRegistered = true
     }
 
@@ -170,13 +208,19 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
 
     fun close() {
         stopPolling()
+
         synchronized(lock) {
             active = false
             shown = null
-            ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE)
-            // and by its id, in case a refresh reposted it with notify()
+
+            ServiceCompat.stopForeground(
+                service,
+                ServiceCompat.STOP_FOREGROUND_REMOVE
+            )
+
             Application.notification.cancel(notificationId)
         }
+
         if (receiverRegistered) {
             service.unregisterReceiver(this)
             receiverRegistered = false
@@ -185,30 +229,41 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
 
     private fun startPolling() {
         pollJob?.cancel()
+
         val showSpeed = Settings.dynamicNotification
         val interval = if (showSpeed) speedInterval else idleInterval
+
         pollJob = scope.launch {
-            // Made inside the loop: with mTLS the client needs the core's server certificate, which
-            // exists only once the core is set up, so building it early fails until then.
             var coreClient: CoreClient? = null
             var previous: SystemInfo? = null
+
             while (isActive) {
                 try {
                     val client = coreClient
-                        ?: GrpcClientProvider.grpcClient(mutualTls).create(CoreClient::class).also { coreClient = it }
+                        ?: GrpcClientProvider.grpcClient(mutualTls)
+                            .create(CoreClient::class)
+                            .also { coreClient = it }
+
                     val info = client.GetSystemInfo().executeBlocking(Empty())
-                    if (!isActive) break // stopped while the call was in flight
+
+                    if (!isActive) break
+
                     update(previous, info, showSpeed)
                     previous = info
+
                 } catch (e: CancellationException) {
                     throw e
-                } catch (e: Exception) {
-                    // The service reports Started before the core listens; keep trying.
-                    Log.d("notification", "SystemInfo not available yet: ${e.message}")
-                    previous = null
-                    coreClient = null // built again, in case the core changed its certificate
 
+                } catch (e: Exception) {
+                    Log.d(
+                        "notification",
+                        "SystemInfo not available yet: ${e.message}"
+                    )
+
+                    previous = null
+                    coreClient = null
                 }
+
                 delay(interval)
             }
         }
@@ -219,15 +274,29 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
         pollJob = null
     }
 
-    private fun update(previous: SystemInfo?, info: SystemInfo, showSpeed: Boolean) {
-        val outbound = info.current_outbound.ifBlank { service.getString(R.string.status_started) }
+    private fun update(
+        previous: SystemInfo?,
+        info: SystemInfo,
+        showSpeed: Boolean
+    ) {
+        val outbound = info.current_outbound.ifBlank {
+            service.getString(R.string.status_started)
+        }
+
         val text = if (showSpeed && previous != null) {
-            val up = Libbox.formatBytes(info.uplink_total - previous.uplink_total)
-            val down = Libbox.formatBytes(info.downlink_total - previous.downlink_total)
+            val up = Libbox.formatBytes(
+                info.uplink_total - previous.uplink_total
+            )
+
+            val down = Libbox.formatBytes(
+                info.downlink_total - previous.downlink_total
+            )
+
             "$outbound  ·  ↑ $up/s  ↓ $down/s"
         } else {
             outbound
         }
+
         render(info.current_profile, text, modeLabel)
     }
 }
