@@ -74,7 +74,8 @@ android {
 
     defaultConfig {
         applicationId "com.moelorg.moelvpn"
-        minSdkVersion flutter.minSdkVersion
+        // Keep the requested Android 6.0 (API 23) support; Flutter 3.50 defaults to API 24.
+        minSdkVersion 23
         targetSdkVersion 36
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName

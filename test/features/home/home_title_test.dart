@@ -36,7 +36,8 @@ void main() {
         ),
       ),
     );
-    final title = find.textContaining('Hiddify', findRichText: true);
+    final appTitle = AppLocale.en.buildSync().common.appTitle;
+    final title = find.textContaining(appTitle, findRichText: true);
     final first = tester.getTopLeft(title);
 
     expect(bundle.held, isTrue);
@@ -52,7 +53,7 @@ void main() {
 class _AppInfo extends AppInfo {
   @override
   Future<AppInfoEntity> build() async => const AppInfoEntity(
-    name: 'Hiddify',
+    name: 'MO.EL VPN',
     version: '5.9.15',
     buildNumber: '1',
     release: Release.general,
